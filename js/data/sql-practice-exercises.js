@@ -1,137 +1,226 @@
-/** Practice exercises — imported by build-software-developer-sql.mjs */
+/** Practice exercises — ordered by topic (basics → joins → advanced → interview). */
+export const practiceTopics = [
+  {
+    id: "basics",
+    step: 1,
+    label: "SQL basics",
+    hint: "Work top to bottom: SELECT → WHERE → sort → group → aggregates",
+  },
+  {
+    id: "joins",
+    step: 2,
+    label: "Joins",
+    hint: "Combine Customers and Orders",
+  },
+  {
+    id: "advanced",
+    step: 3,
+    label: "Advanced SQL",
+    hint: "LIKE, dates, CASE, subqueries, CTEs, windows",
+  },
+  {
+    id: "interview",
+    step: 4,
+    label: "Interview drills",
+    hint: "Most-asked patterns (optional filter in sidebar)",
+  },
+];
+
 export const exercises = [
+  // ── 1 · SQL basics ──
   {
-    id: "01-select-star",
-    level: "Level 1",
-    title: "SELECT all columns",
-    concept: "SELECT returns rows from a table. * means all columns.",
+    id: "fund-01-select",
+    topic: "basics",
+    title: "SELECT — fetch data",
+    concept: "SELECT reads columns from a table. Start with * or name specific columns.",
     diagram: "select-flow",
-    task: "Return every column from the Customers table.",
+    task: "Return all columns for every row in the **Orders** table.",
     starter: "SELECT ",
-    solution:
-      "SELECT * FROM Customers;",
-    hint: "Use SELECT * FROM Customers;",
+    solution: "SELECT * FROM Orders;",
+    hint: "SELECT * FROM Orders;",
   },
   {
-    id: "02-select-columns",
-    level: "Level 1",
-    title: "SELECT specific columns",
-    concept: "List only the columns you need — clearer and faster.",
-    diagram: "select-flow",
-    task: "Show CustomerName, City, and Country for all customers.",
-    starter: "SELECT CustomerName, ",
-    solution:
-      "SELECT CustomerName, City, Country FROM Customers;",
-    hint: "SELECT column1, column2 FROM Customers;",
-  },
-  {
-    id: "03-where",
-    level: "Level 2",
-    title: "WHERE filter",
-    concept: "WHERE filters rows before they are returned.",
+    id: "fund-02-where",
+    topic: "basics",
+    title: "WHERE — filter rows",
+    concept: "WHERE runs before grouping; only matching rows continue to SELECT.",
     diagram: "where-filter",
-    task: "List ContactName and City for customers in Germany.",
-    starter: "SELECT ContactName, City FROM Customers\nWHERE ",
-    solution:
-      "SELECT ContactName, City FROM Customers WHERE Country = 'Germany';",
+    task: "List **CustomerName** and **City** for customers in **Sweden**.",
+    starter: "SELECT CustomerName, City FROM Customers\nWHERE ",
+    solution: "SELECT CustomerName, City FROM Customers WHERE Country = 'Sweden';",
   },
   {
-    id: "04-like",
-    level: "Level 2",
-    title: "LIKE pattern",
-    concept: "% matches any characters; use for partial name search.",
-    diagram: "where-filter",
-    task: "Find customers whose name contains the word Market (any case in name).",
-    starter: "SELECT CustomerName FROM Customers WHERE CustomerName LIKE ",
-    solution:
-      "SELECT CustomerName FROM Customers WHERE CustomerName LIKE '%Market%';",
-  },
-  {
-    id: "05-order-limit",
-    level: "Level 3",
-    title: "ORDER BY and LIMIT",
-    concept: "ORDER BY sorts; LIMIT keeps first N rows (SQLite).",
+    id: "fund-03-order-by",
+    topic: "basics",
+    title: "ORDER BY — sort ASC / DESC",
+    concept: "ORDER BY sorts the final rowset. DEFAULT is ascending (ASC).",
     diagram: "select-flow",
-    task: "Show CustomerName sorted A→Z; return only 5 rows.",
-    starter: "SELECT CustomerName FROM Customers\nORDER BY CustomerName\n",
-    solution:
-      "SELECT CustomerName FROM Customers ORDER BY CustomerName LIMIT 5;",
+    task: "Show **CustomerName** and **City**, sorted by **City Z→A** (DESC).",
+    starter: "SELECT CustomerName, City FROM Customers\nORDER BY City ",
+    solution: "SELECT CustomerName, City FROM Customers ORDER BY City DESC;",
   },
   {
-    id: "06-distinct",
-    level: "Level 4",
-    title: "DISTINCT",
-    concept: "DISTINCT removes duplicate values in the result.",
+    id: "fund-04-group-by",
+    topic: "basics",
+    title: "GROUP BY — group rows",
+    concept: "GROUP BY collapses rows that share the same key into one group.",
+    diagram: "group-by",
+    task: "For each **Country**, show how many customers live there (column **CustomerCount**).",
+    starter: "SELECT Country, COUNT(*) AS CustomerCount\nFROM Customers\n",
+    solution: "SELECT Country, COUNT(*) AS CustomerCount FROM Customers GROUP BY Country ORDER BY CustomerCount DESC;",
+  },
+  {
+    id: "fund-05-having",
+    topic: "basics",
+    title: "HAVING — filter groups",
+    concept: "HAVING filters after GROUP BY. WHERE filters individual rows before grouping.",
+    diagram: "group-by",
+    task: "Countries that have **more than one** customer.",
+    starter: "SELECT Country, COUNT(*) AS Cnt\nFROM Customers\nGROUP BY Country\nHAVING ",
+    solution: "SELECT Country, COUNT(*) AS Cnt FROM Customers GROUP BY Country HAVING COUNT(*) > 1;",
+  },
+  {
+    id: "fund-06-distinct",
+    topic: "basics",
+    title: "DISTINCT — unique values",
+    concept: "DISTINCT removes duplicate values in the selected column list.",
     diagram: "distinct",
-    task: "List each Country once, sorted alphabetically.",
+    task: "List each **EmployeeID** that appears on an order (no duplicates), sorted ascending.",
     starter: "SELECT DISTINCT ",
-    solution: "SELECT DISTINCT Country FROM Customers ORDER BY Country;",
+    solution: "SELECT DISTINCT EmployeeID FROM Orders ORDER BY EmployeeID;",
   },
   {
-    id: "07-count",
-    level: "Level 5",
-    title: "COUNT aggregate",
-    concept: "Aggregates collapse many rows into one summary value.",
+    id: "fund-07-limit",
+    topic: "basics",
+    title: "LIMIT — top rows (TOP)",
+    concept: "LIMIT N keeps the first N rows after sort. SQL Server uses TOP N instead.",
+    diagram: "select-flow",
+    task: "The **3 most recent** orders (latest **OrderDate** first). Return OrderID, OrderDate.",
+    starter: "SELECT OrderID, OrderDate FROM Orders\nORDER BY OrderDate DESC\n",
+    solution: "SELECT OrderID, OrderDate FROM Orders ORDER BY OrderDate DESC LIMIT 3;",
+  },
+  {
+    id: "fund-08-aggregates",
+    topic: "basics",
+    title: "Aggregates — COUNT, SUM, AVG, MIN, MAX",
+    concept: "One row summary: COUNT rows, MIN/MAX extremes, AVG/SUM numeric totals.",
     diagram: "aggregate",
-    task: "How many customers are in the database?",
-    starter: "SELECT COUNT(",
-    solution: "SELECT COUNT(*) AS TotalCustomers FROM Customers;",
+    task: "Single result row: **total orders**, **earliest** OrderDate, **latest** OrderDate, **average** EmployeeID (rounded).",
+    starter: "SELECT COUNT(*) AS TotalOrders,\n  MIN(OrderDate) AS FirstOrder,\n  MAX(OrderDate) AS LastOrder,\n  ROUND(AVG(EmployeeID), 1) AS AvgEmployee\nFROM Orders",
+    solution: `SELECT COUNT(*) AS TotalOrders,
+  MIN(OrderDate) AS FirstOrder,
+  MAX(OrderDate) AS LastOrder,
+  ROUND(AVG(EmployeeID), 1) AS AvgEmployee
+FROM Orders;`,
+    hint: "All aggregates in one SELECT without GROUP BY.",
   },
+
+  // ── SQL joins (interview priority) ──
   {
-    id: "08-group-by",
-    level: "Level 6",
-    title: "GROUP BY order count",
-    concept: "GROUP BY buckets rows; COUNT(*) per bucket.",
-    diagram: "group-by",
-    task: "For each CustomerID, show how many orders they placed. Sort by count descending.",
-    starter: "SELECT CustomerID, COUNT(*) AS OrderCount\nFROM Orders\n",
-    solution:
-      "SELECT CustomerID, COUNT(*) AS OrderCount FROM Orders GROUP BY CustomerID ORDER BY OrderCount DESC;",
-  },
-  {
-    id: "09-having",
-    level: "Level 6",
-    title: "HAVING",
-    concept: "HAVING filters groups (after GROUP BY). WHERE filters rows.",
-    diagram: "group-by",
-    task: "Customer IDs that have more than 2 orders.",
-    starter: "SELECT CustomerID, COUNT(*) AS Cnt FROM Orders\nGROUP BY CustomerID\n",
-    solution:
-      "SELECT CustomerID, COUNT(*) AS Cnt FROM Orders GROUP BY CustomerID HAVING COUNT(*) > 2;",
-  },
-  {
-    id: "10-inner-join",
-    level: "Level 7",
-    title: "INNER JOIN",
-    concept: "Returns only rows that match in both tables.",
+    id: "join-01-inner",
+    topic: "joins",
+    title: "INNER JOIN — matching rows",
+    concept: "Only rows with a match on both sides. Unmatched customers or orders are dropped.",
     diagram: "join-inner",
-    task: "Show CustomerName, OrderID, OrderDate for all orders (customer name + order info).",
-    starter: "SELECT c.CustomerName, o.OrderID, o.OrderDate\nFROM Customers c\n",
-    solution: `SELECT c.CustomerName, o.OrderID, o.OrderDate
+    task: "CustomerName and OrderID for every order that has a valid customer (inner join).",
+    starter: "SELECT c.CustomerName, o.OrderID\nFROM Customers c\nINNER JOIN Orders o ON ",
+    solution: `SELECT c.CustomerName, o.OrderID
 FROM Customers c
 INNER JOIN Orders o ON c.CustomerID = o.CustomerID
-ORDER BY o.OrderDate;`,
+ORDER BY o.OrderID;`,
   },
   {
-    id: "11-left-join",
-    level: "Level 8",
-    title: "LEFT JOIN — no orders",
-    concept: "LEFT JOIN keeps all customers; NULL order if none.",
+    id: "join-02-left",
+    topic: "joins",
+    title: "LEFT JOIN — all left + matches",
+    concept: "All rows from the left table; NULLs on the right when there is no match.",
     diagram: "join-left",
-    task: "Customers who have zero orders (hint: OrderID IS NULL).",
-    starter: "SELECT c.CustomerName\nFROM Customers c\nLEFT JOIN Orders o ON ",
-    solution: `SELECT c.CustomerID, c.CustomerName
+    task: "Every customer’s **CustomerName** and **OrderID** (NULL OrderID if no orders).",
+    starter: "SELECT c.CustomerName, o.OrderID\nFROM Customers c\nLEFT JOIN Orders o ON ",
+    solution: `SELECT c.CustomerName, o.OrderID
 FROM Customers c
 LEFT JOIN Orders o ON c.CustomerID = o.CustomerID
-WHERE o.OrderID IS NULL;`,
+ORDER BY c.CustomerName, o.OrderID;`,
   },
   {
-    id: "12-date-filter",
-    level: "Level 13",
-    title: "Filter by date",
-    concept: "Compare ISO dates as strings or dates in SQLite.",
+    id: "join-03-right",
+    topic: "joins",
+    title: "RIGHT JOIN — all right + matches",
+    concept: "SQLite has no RIGHT JOIN keyword — use LEFT JOIN with tables swapped (same result).",
+    diagram: "join-right",
+    task: "Every **OrderID** with **CustomerName** (SQLite: FROM Orders o LEFT JOIN Customers c).",
+    starter: "SELECT o.OrderID, c.CustomerName\nFROM Orders o\nLEFT JOIN Customers c ON ",
+    solution: `SELECT o.OrderID, c.CustomerName
+FROM Orders o
+LEFT JOIN Customers c ON c.CustomerID = o.CustomerID
+ORDER BY o.OrderID;`,
+    hint: "RIGHT JOIN ≈ swap tables and use LEFT JOIN.",
+  },
+  {
+    id: "join-04-full",
+    topic: "joins",
+    title: "FULL OUTER JOIN — all from both",
+    concept: "All customers and all orders; NULL where no match. SQLite: UNION of two LEFT joins.",
+    diagram: "join-full",
+    task: "CustomerName and OrderID for **all** customers and **all** orders (include orphans on either side).",
+    starter: "SELECT c.CustomerName, o.OrderID\nFROM Customers c\nLEFT JOIN Orders o ON c.CustomerID = o.CustomerID\nUNION\nSELECT c.CustomerName, o.OrderID\nFROM Orders o\nLEFT JOIN Customers c ON ",
+    solution: `SELECT c.CustomerName, o.OrderID
+FROM Customers c
+LEFT JOIN Orders o ON c.CustomerID = o.CustomerID
+UNION
+SELECT c.CustomerName, o.OrderID
+FROM Orders o
+LEFT JOIN Customers c ON c.CustomerID = o.CustomerID
+ORDER BY CustomerName, OrderID;`,
+    hint: "UNION removes duplicate matches; both LEFT arms add unmatched sides.",
+  },
+  {
+    id: "join-05-self",
+    topic: "joins",
+    title: "SELF JOIN — table to itself",
+    concept: "Alias the same table twice to compare rows (e.g. pairs in the same country).",
+    diagram: "join-self",
+    task: "Pairs of **different** customers in the **same Country** (CustomerID A < B). Show Country, NameA, NameB.",
+    starter: "SELECT a.Country, a.CustomerName AS NameA, b.CustomerName AS NameB\nFROM Customers a\nJOIN Customers b ON ",
+    solution: `SELECT a.Country, a.CustomerName AS NameA, b.CustomerName AS NameB
+FROM Customers a
+JOIN Customers b ON a.Country = b.Country AND a.CustomerID < b.CustomerID
+ORDER BY a.Country, NameA, NameB;`,
+  },
+  {
+    id: "join-06-cross",
+    topic: "joins",
+    title: "CROSS JOIN — cartesian product",
+    concept: "Every row from A combined with every row from B — use carefully (often with WHERE).",
+    diagram: "join-cross",
+    task: "For **CustomerID = 1** only: list CustomerName with **every** OrderID (CROSS JOIN + filter).",
+    starter: "SELECT c.CustomerName, o.OrderID\nFROM Customers c\nCROSS JOIN Orders o\nWHERE ",
+    solution: `SELECT c.CustomerName, o.OrderID
+FROM Customers c
+CROSS JOIN Orders o
+WHERE c.CustomerID = 1
+ORDER BY o.OrderID;`,
+    hint: "Without WHERE, CROSS JOIN would be 10 × 19 rows.",
+  },
+
+  // ── 3 · Advanced SQL ──
+  {
+    id: "adv-like",
+    topic: "advanced",
+    title: "LIKE — pattern search",
+    concept: "% matches any characters; use for partial name search.",
     diagram: "where-filter",
-    task: "All orders in year 1998 (OrderDate >= 1998-01-01 and before 1999).",
+    task: "Find customers whose name contains the word Market.",
+    starter: "SELECT CustomerName FROM Customers WHERE CustomerName LIKE ",
+    solution: "SELECT CustomerName FROM Customers WHERE CustomerName LIKE '%Market%';",
+  },
+  {
+    id: "adv-date",
+    topic: "advanced",
+    title: "Filter by date range",
+    concept: "Compare ISO dates as strings in SQLite (OrderDate >= '1998-01-01').",
+    diagram: "where-filter",
+    task: "All orders in year 1998 (on or after 1998-01-01 and before 1999).",
     starter: "SELECT OrderID, OrderDate FROM Orders WHERE ",
     solution: `SELECT OrderID, CustomerID, OrderDate
 FROM Orders
@@ -139,10 +228,10 @@ WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'
 ORDER BY OrderDate;`,
   },
   {
-    id: "13-case",
-    level: "Level 12",
-    title: "CASE expression",
-    concept: "CASE creates conditional labels in the result.",
+    id: "adv-case",
+    topic: "advanced",
+    title: "CASE — conditional columns",
+    concept: "CASE creates labeled buckets in the result set.",
     diagram: "select-flow",
     task: "CustomerName, Country, and Region: 'Europe' for Germany/Sweden/Austria/Ireland, else 'Other'.",
     starter: "SELECT CustomerName, Country,\n  CASE ",
@@ -154,10 +243,10 @@ ORDER BY OrderDate;`,
 FROM Customers;`,
   },
   {
-    id: "14-subquery",
-    level: "Level 10",
+    id: "adv-subquery",
+    topic: "advanced",
     title: "IN subquery",
-    concept: "Subquery returns a list for IN (...).",
+    concept: "Inner query returns a list for IN (...).",
     diagram: "schema",
     task: "Customer names that have at least one order.",
     starter: "SELECT CustomerName FROM Customers WHERE CustomerID IN (",
@@ -165,8 +254,8 @@ FROM Customers;`,
 WHERE CustomerID IN (SELECT DISTINCT CustomerID FROM Orders);`,
   },
   {
-    id: "15-cte",
-    level: "Level 17",
+    id: "adv-cte",
+    topic: "advanced",
     title: "CTE (WITH)",
     concept: "Named subquery for readable multi-step SQL.",
     diagram: "group-by",
@@ -182,10 +271,10 @@ WHERE oc.Cnt >= 3
 ORDER BY oc.Cnt DESC;`,
   },
   {
-    id: "16-window",
-    level: "Level 16",
+    id: "adv-window",
+    topic: "advanced",
     title: "ROW_NUMBER window",
-    concept: "Window functions compute per-partition without collapsing rows.",
+    concept: "Window functions compute per partition without collapsing rows.",
     diagram: "group-by",
     task: "Each order with ROW_NUMBER() per customer ordered by OrderDate.",
     starter: "SELECT OrderID, CustomerID, OrderDate,\n  ROW_NUMBER() OVER (",
@@ -194,10 +283,10 @@ ORDER BY oc.Cnt DESC;`,
 FROM Orders;`,
   },
 
-  // ── 15 most-asked interview coding questions ──
+  // ── 4 · Interview drills ──
   {
     id: "int-01",
-    level: "Interview",
+    topic: "interview",
     title: "Top 3 customers by order count",
     concept: "Classic ‘top N’ — GROUP BY + ORDER BY + LIMIT (or RANK in advanced interviews).",
     diagram: "group-by",
@@ -213,7 +302,7 @@ LIMIT 3;`,
   },
   {
     id: "int-02",
-    level: "Interview",
+    topic: "interview",
     title: "Customer with most orders",
     concept: "Often asked as ‘highest salary’ — here: max order count.",
     diagram: "aggregate",
@@ -228,7 +317,7 @@ LIMIT 1;`,
   },
   {
     id: "int-03",
-    level: "Interview",
+    topic: "interview",
     title: "Customers with zero orders",
     concept: "Very common: LEFT JOIN + WHERE right side IS NULL.",
     diagram: "join-left",
@@ -241,7 +330,7 @@ WHERE o.OrderID IS NULL;`,
   },
   {
     id: "int-04",
-    level: "Interview",
+    topic: "interview",
     title: "Order count per country",
     concept: "JOIN parent attributes to child facts, then GROUP BY.",
     diagram: "join-inner",
@@ -255,7 +344,7 @@ ORDER BY TotalOrders DESC;`,
   },
   {
     id: "int-05",
-    level: "Interview",
+    topic: "interview",
     title: "Employee with most orders handled",
     concept: "GROUP BY a foreign key column (EmployeeID).",
     diagram: "group-by",
@@ -269,7 +358,7 @@ LIMIT 1;`,
   },
   {
     id: "int-06",
-    level: "Interview",
+    topic: "interview",
     title: "Second-highest order volume customer",
     concept: "‘2nd highest salary’ pattern: ORDER BY + LIMIT 1 OFFSET 1, or subquery.",
     diagram: "group-by",
@@ -285,7 +374,7 @@ LIMIT 1 OFFSET 1;`,
   },
   {
     id: "int-07",
-    level: "Interview",
+    topic: "interview",
     title: "Latest order date per customer",
     concept: "MAX(OrderDate) with GROUP BY — classic reporting question.",
     diagram: "aggregate",
@@ -299,7 +388,7 @@ ORDER BY LastOrder DESC;`,
   },
   {
     id: "int-08",
-    level: "Interview",
+    topic: "interview",
     title: "EXISTS vs IN",
     concept: "Interviewers ask difference — EXISTS often performs well for ‘has related rows’.",
     diagram: "schema",
@@ -313,7 +402,7 @@ WHERE EXISTS (
   },
   {
     id: "int-09",
-    level: "Interview",
+    topic: "interview",
     title: "Orders in year 1997 only",
     concept: "Date range filter on a hot column.",
     diagram: "where-filter",
@@ -325,7 +414,7 @@ WHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01';`,
   },
   {
     id: "int-10",
-    level: "Interview",
+    topic: "interview",
     title: "NULL handling (PostalCode)",
     concept: "IS NULL / COALESCE — data quality interviews.",
     diagram: "where-filter",
@@ -337,7 +426,7 @@ WHERE PostalCode IS NULL;`,
   },
   {
     id: "int-11",
-    level: "Interview",
+    topic: "interview",
     title: "Germany OR USA customers",
     concept: "OR + IN are interchangeable; know both.",
     diagram: "where-filter",
@@ -349,7 +438,7 @@ WHERE Country IN ('Germany', 'USA');`,
   },
   {
     id: "int-12",
-    level: "Interview",
+    topic: "interview",
     title: "HAVING average orders per group",
     concept: "Countries whose customers average > X orders — advanced HAVING.",
     diagram: "group-by",
@@ -365,7 +454,7 @@ HAVING AVG(order_counts.cnt) > 2;`,
   },
   {
     id: "int-13",
-    level: "Interview",
+    topic: "interview",
     title: "Orders per month (1998)",
     concept: "GROUP BY month — strftime in SQLite; DATE_TRUNC in PostgreSQL.",
     diagram: "group-by",
@@ -379,7 +468,7 @@ ORDER BY Month;`,
   },
   {
     id: "int-14",
-    level: "Interview",
+    topic: "interview",
     title: "Self-comparison: customers with 5+ orders",
     concept: "Filtering groups — ties to SDET data validation (heavy users).",
     diagram: "group-by",
@@ -393,7 +482,7 @@ HAVING COUNT(*) >= 5;`,
   },
   {
     id: "int-15",
-    level: "Interview",
+    topic: "interview",
     title: "Percentage share by employee",
     concept: "Window SUM() OVER () for % of total — frequent analytics question.",
     diagram: "group-by",
@@ -482,6 +571,22 @@ export const diagramHtml = {
         <text x="95" y="64" font-size="10" fill="#333">all + matches</text>
       </svg>
       <p class="viz-label">LEFT JOIN = all customers + order cols (NULL if no order)</p>
+    </div>`,
+  "join-right": `
+    <div class="viz join-viz">
+      <p class="viz-label"><strong>RIGHT JOIN</strong> = all rows from the <em>right</em> table + matches from the left (swap tables ⇄ LEFT JOIN in SQLite)</p>
+    </div>`,
+  "join-full": `
+    <div class="viz join-viz">
+      <p class="viz-label"><strong>FULL OUTER</strong> = all from both; NULL where no match (often UNION of two LEFT JOINs)</p>
+    </div>`,
+  "join-self": `
+    <div class="viz join-viz">
+      <p class="viz-label"><strong>SELF JOIN</strong> = same table twice with different aliases (e.g. pairs in one country)</p>
+    </div>`,
+  "join-cross": `
+    <div class="viz join-viz">
+      <p class="viz-label"><strong>CROSS JOIN</strong> = every row × every row — filter with WHERE when needed</p>
     </div>`,
   "pk-fk": `
     <div class="viz schema-viz">

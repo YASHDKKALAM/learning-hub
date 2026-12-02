@@ -16,14 +16,21 @@ function prepareSqlTrackFromHub(hubPath) {
   trackModulesHtml = trackModulesHtml
     .replace(/<section class="module-panel" id="sql-module-visuals"[\s\S]*?<\/section>\s*/i, "")
     .replace(/<p>See <strong>Visual concepts<\/strong> tab for diagrams\.<\/p>\s*/gi, "");
+  const practiceHero =
+    "<p><strong>1</strong> SQL basics → <strong>2</strong> Joins → <strong>3</strong> Advanced → <strong>4</strong> Interview drills. Use the numbered sidebar.</p>";
+  trackModulesHtml = trackModulesHtml.replace(
+    /(<section class="module-panel" id="sql-module-practice"[\s\S]*?<div class="track-hero"[^>]*>[\s\S]*?<h2>SQL practice lab<\/h2>)\s*<p>[\s\S]*?<\/p>/i,
+    `$1\n        ${practiceHero}`
+  );
 
   const pick = (name) => {
     const m = raw.match(new RegExp(`const ${name} = ([\\s\\S]*?);\\r?\\n`));
     return m ? m[1] : null;
   };
   const schemaJson = pick("SCHEMA_SQL") ?? JSON.stringify("");
-  const exercisesJson = pick("EXERCISES") ?? JSON.stringify(exercises);
-  const diagramsJson = pick("DIAGRAMS") ?? JSON.stringify(diagramHtml);
+  // Always load live practice data from js/data (hub HTML may have stale EXERCISES).
+  const exercisesJson = JSON.stringify(exercises);
+  const diagramsJson = JSON.stringify(diagramHtml);
   let schemaSql = "";
   try {
     schemaSql = JSON.parse(schemaJson);
@@ -102,7 +109,7 @@ export function prepareSqlTrack() {
     <section class="module-panel" id="sql-module-practice" data-module="practice">
       <div class="track-hero" style="--track-accent:#238636">
         <h2>SQL practice lab</h2>
-        <p>Run queries in-browser. <strong>15 Interview</strong> items in sidebar (gold bar).</p>
+        <p><strong>1</strong> SQL basics → <strong>2</strong> Joins → <strong>3</strong> Advanced → <strong>4</strong> Interview drills. Use the numbered sidebar.</p>
       </div>
       <div id="db-status" class="db-status load">Loading SQL engine…</div>
       <div class="practice-card" id="practice-workspace"></div>

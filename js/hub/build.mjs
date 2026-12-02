@@ -9,7 +9,7 @@ import { hubManifest } from "./manifest.js";
 import { prepareSqlTrack } from "./sql-track-bundle.js";
 import { prepareTestingTrack } from "./testing-track-bundle.js";
 import { prepareFastapiTrack } from "./fastapi-track-bundle.js";
-import { learnLevelDiagrams } from "../data/sql-practice-exercises.js";
+import { learnLevelDiagrams, practiceTopics } from "../data/sql-practice-exercises.js";
 
 const sql = prepareSqlTrack();
 const testing = prepareTestingTrack();
@@ -47,9 +47,9 @@ const sideModulesHtml = (sqlTrack?.modules ?? [])
   .map((m) => {
     if (m.id === "practice") {
       return `<div class="side-module" id="side-sql-${m.id}" data-module="${m.id}">
-        <p class="side-hint">Pick an exercise</p>
+        <p class="side-hint">Topics <strong>1→4</strong> in order — start with SQL basics</p>
         <div class="practice-filter">
-          <label><input type="checkbox" id="filter-interview-only"> Interview only</label>
+          <label><input type="checkbox" id="filter-interview-only"> Topic 4 only (interview)</label>
         </div>
         <div class="practice-nav" id="practice-nav"></div>
       </div>`;
@@ -155,14 +155,32 @@ const html = `<!DOCTYPE html>
     .nav a { display: block; padding: 0.35rem 0.55rem; color: #c9d1d9; text-decoration: none; border-radius: 6px; }
     .nav a:hover, .nav a.active { background: rgba(255,255,255,.08); color: #fff; }
     .practice-nav button {
-      display: block; width: 100%; text-align: left; margin-bottom: 0.25rem;
+      display: flex; align-items: flex-start; gap: 0.45rem; width: 100%; text-align: left; margin-bottom: 0.25rem;
       padding: 0.4rem 0.55rem; font-size: 0.76rem; border: none; border-radius: 6px;
-      background: transparent; color: #c9d1d9; cursor: pointer;
+      background: transparent; color: #c9d1d9; cursor: pointer; line-height: 1.35;
     }
+    .practice-nav button .ex-num {
+      flex: 0 0 1.35rem; font-variant-numeric: tabular-nums;
+      color: #8b949e; font-size: 0.72rem; padding-top: 0.05rem;
+    }
+    .practice-nav button .ex-title { flex: 1; }
     .practice-nav button:hover, .practice-nav button.active { background: rgba(35,134,54,.25); color: #fff; }
     .practice-nav button.interview-item { border-left: 3px solid #d29922; padding-left: 0.45rem; }
     .practice-nav button.hidden-by-filter { display: none; }
-    .practice-nav .nav-section { font-size: 0.68rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.35rem; }
+    .practice-nav .nav-section {
+      font-size: 0.68rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.35rem;
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem;
+    }
+    .practice-nav .topic-step {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 1.25rem; height: 1.25rem; border-radius: 4px;
+      background: rgba(35,134,54,.2); color: #3fb950; font-size: 0.65rem; font-weight: 700;
+    }
+    .practice-nav .topic-hint {
+      width: 100%; font-size: 0.62rem; color: #6e7681; text-transform: none;
+      letter-spacing: 0; font-weight: 400; padding: 0 0 0.15rem 0.1rem;
+    }
     .practice-nav .nav-section.hidden-by-filter { display: none; }
     main.stage { padding: 1.35rem 2rem 3.5rem; max-width: 1120px; width: 100%; }
     main.stage.embed-mode { padding: 0; max-width: none; }
@@ -309,6 +327,7 @@ const html = `<!DOCTYPE html>
     const HUB = ${manifestJson};
     const SCHEMA_SQL = ${sql.schemaJson};
     const EXERCISES = ${sql.exercisesJson};
+    const PRACTICE_TOPICS = ${JSON.stringify(practiceTopics)};
     const DIAGRAMS = ${sql.diagramsJson};
     const LEVEL_DIAGRAMS = ${JSON.stringify(learnLevelDiagrams)};
     const TESTING_SECTIONS = ${testing.sectionsJson || "[]"};
@@ -578,11 +597,24 @@ const html = `<!DOCTYPE html>
       }
     }
 
+    function exerciseTopicId(ex) {
+      return ex.topic || "basics";
+    }
+
+    function exercisesInTopic(topicId) {
+      return EXERCISES.filter((e) => exerciseTopicId(e) === topicId);
+    }
+
+    function topicLabel(topicId) {
+      const t = PRACTICE_TOPICS.find((x) => x.id === topicId);
+      return t ? t.step + " · " + t.label : topicId;
+    }
+
     function applyInterviewFilter() {
       const only = document.getElementById("filter-interview-only")?.checked;
       document.querySelectorAll(".practice-nav button[data-id]").forEach((btn) => {
         const ex = EXERCISES.find((e) => e.id === btn.dataset.id);
-        const hide = only && ex && ex.level !== "Interview";
+        const hide = only && ex && exerciseTopicId(ex) !== "interview";
         btn.classList.toggle("hidden-by-filter", hide);
       });
       document.querySelectorAll(".practice-nav .nav-section").forEach((sec) => {
@@ -590,28 +622,36 @@ const html = `<!DOCTYPE html>
           sec.classList.remove("hidden-by-filter");
           return;
         }
-        sec.classList.toggle("hidden-by-filter", sec.textContent.indexOf("Interview") === -1);
+        sec.classList.toggle("hidden-by-filter", sec.dataset.topic !== "interview");
       });
     }
 
     function buildPracticeNav() {
       const nav = document.getElementById("practice-nav");
-      let lastLevel = "";
-      EXERCISES.forEach((ex) => {
-        if (ex.level !== lastLevel) {
-          const head = document.createElement("div");
-          head.className = "nav-section";
-          head.textContent = ex.level === "Interview" ? "Interview (most asked)" : ex.level;
-          nav.appendChild(head);
-          lastLevel = ex.level;
-        }
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = ex.title;
-        btn.dataset.id = ex.id;
-        if (ex.level === "Interview") btn.classList.add("interview-item");
-        btn.addEventListener("click", () => selectExercise(ex.id, { navigate: true }));
-        nav.appendChild(btn);
+      nav.innerHTML = "";
+      PRACTICE_TOPICS.forEach((topic) => {
+        const list = exercisesInTopic(topic.id);
+        if (!list.length) return;
+        const head = document.createElement("div");
+        head.className = "nav-section";
+        head.dataset.topic = topic.id;
+        head.innerHTML =
+          "<span class='topic-step'>" + topic.step + "</span>" +
+          "<span class='topic-label'>" + escapeHtml(topic.label) + "</span>" +
+          "<span class='topic-hint'>" + escapeHtml(topic.hint) + "</span>";
+        nav.appendChild(head);
+        list.forEach((ex, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.id = ex.id;
+          btn.dataset.topic = topic.id;
+          btn.innerHTML =
+            "<span class='ex-num'>" + (i + 1) + "</span>" +
+            "<span class='ex-title'>" + escapeHtml(ex.title) + "</span>";
+          if (topic.id === "interview") btn.classList.add("interview-item");
+          btn.addEventListener("click", () => selectExercise(ex.id, { navigate: true }));
+          nav.appendChild(btn);
+        });
       });
       const filter = document.getElementById("filter-interview-only");
       if (filter) filter.addEventListener("change", applyInterviewFilter);
@@ -667,8 +707,12 @@ const html = `<!DOCTYPE html>
         b.classList.toggle("active", b.dataset.id === id);
       });
       const ws = document.getElementById("practice-workspace");
+      const topicId = exerciseTopicId(ex);
+      const topicList = exercisesInTopic(topicId);
+      const idx = topicList.findIndex((e) => e.id === id) + 1;
+      const badge = topicLabel(topicId) + " · exercise " + idx + " of " + topicList.length;
       ws.innerHTML =
-        "<span class='level'>" + escapeHtml(ex.level) + "</span>" +
+        "<span class='level'>" + escapeHtml(badge) + "</span>" +
         "<h3>" + escapeHtml(ex.title) + "</h3>" +
         "<div class='concept-box'>" + escapeHtml(ex.concept) + "</div>" +
         (DIAGRAMS[ex.diagram]

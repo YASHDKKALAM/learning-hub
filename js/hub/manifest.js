@@ -16,7 +16,7 @@ export const hubManifest = {
       modules: [
         { id: "dbms", label: "DBMS Interview", short: "Theory" },
         { id: "learn", label: "SQL Learn", short: "Guide" },
-        { id: "practice", label: "Practice Lab", short: "31 exercises" },
+        { id: "practice", label: "Practice Lab", short: "35 exercises · 4 topics" },
       ],
       builder: "sql",
     },
